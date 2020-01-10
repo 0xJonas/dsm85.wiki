@@ -48,7 +48,7 @@ $0100($100)
 ```
 Address expressions can also contain identifiers which represent previously declared addresses. Identifiers are automatically created every time a label or segment is declared. For single labels the identifier evaluates to the address of that label. For ranged labels and segments, the identifier evaluates to the start of the range or segment.
 
-Identifiers are most usefull when doing arithmetic. Label files support the basic operators `+,-,*,/,%` as well as parenthesis `()`. As an example, lets assume we have declared two labels `init` and `test` like this:
+Identifiers are most usefull when doing arithmetic. Label files support the basic operators `+,-,*,/,%` as well as parentheses `()`. As an example, lets assume we have declared two labels `init` and `test` like this:
 
 ```
 labels:
@@ -72,3 +72,133 @@ init .. test # address range from init to test
 |1     |*, /, %  |multiply, divide, modulo|
 |2     |+,-      |add, subtract|
 |3     |.., ()   |address range operators|
+
+## Identifiers 
+Identifiers are created by certain expressions in the label file. In particular, label and segment declarations each also create an identifier that represents the address of the label or the start of a range label or segment. The identifier always has the same name as the label or segment name.
+
+A valid identifier name and, by extension, a valid label or segment name must meet the following criteria:
+* It must start with an uppercase or lowercase character or an underscore.
+* It can only contain uppercase, lowercase and number characters, as well as underscores.
+
+Identifiers are valid after the line they are declared on. That means that forward references like this are not allowed:
+
+```
+labels:
+init+5   my_label    # wrong
+$0100    init
+```
+
+# Include Section
+Include sections specify files that should be imported into the current label file. An include section is started with the line `include:`.
+
+Each line of the include section has the following form:
+```
+"<path-to-file>" <newline>
+```
+Including essentially works similar to the `#include` directive of the C/C++ preprocessor. The contents of the referenced file are imported into the current file as if they were declared at that position. That means that all identifiers declared in the referenced file can be used in the current file after the line that included the referenced file.
+
+Example:
+```
+include:
+"labels/foo.txt"
+"labels/bar.txt"
+```
+
+# Segment Section
+Segment sections declare partitions of the binary file. This way you can structure your disassembly in a more intuitive manner. A segment section is started with the line `segments:`.
+
+Each line of a segment section must have the following form:
+```
+<address-range> [data-type] <identifier> <newline>
+```
+`<address-range>` specifies the range that this segment spans in the binary. It must be at least 2 bytes long.
+
+`data-type` is an optional specifier to change the data type of the segment. There are several different types to choose from:
+
+| Type | Description |
+|------|-------------|
+|`code`| Displays the segment as a list of assembly instructions |
+|`bytes`| Displays the segment as a sequence of individual bytes. Bytes are printed as a hexadecimal value |
+|`words`| Same as `bytes` |
+|`dwords_le`| Displays the segment as a sequence of 16-bit double words in little-endian order. Values are printed as hexadecimal values |
+|`dwords_be`| Same as `dwords_le`, but the double words have big-endian order |
+|`dwords`| Same as `dwords_le`|
+
+`<identifier>` specifies the name of the segment.
+
+Some additional notes
+* Unlike ranged labels, segments must **not** overlap.
+* Any part of the input binary file that is not inside a segment will be formatted as code
+
+Example: The following label file
+```
+segments:
+$0000 .. $00ff    boot
+$0100 .. $01ff    init
+```
+results in the following listing
+```
+=== Start of boot ===
+$0000    JMP $1234
+...
+$00ff    HLT
+=== End of boot ===
+
+=== Start of init ===
+$0100    DCX H
+...
+$01ff    INX H
+=== End of init ===
+```
+
+# Label Section
+Label sections are used to declare labels. These will form the core of your label files. A label section is started with the line `labels:`.
+
+A label declaration has the following form:
+```
+<address-expression> [<data-type>] <identifier> <newline>
+```
+`<address-expression>` specifies the address that this label should represent. If this is a range, the label will be declared as a ranged label.
+
+`<data-type>` This works the same way as with segments. If this field is omitted, the data type of the enclosing segment will be used. If the address is not inside of a segment, the data type will be `code`
+
+`<identifier>` specifies the name of the label.
+
+Example: The following label file
+```
+labels:
+$0200    foo_variable
+$011f    do_stuff
+```
+results in the following listing
+```
+...
+$011f    do_stuff: DCX H
+$0120              STA foo_variable
+...
+```
+
+## Ranged labels
+These are a special kind of label that is defined by an address range instead of a single address. Ranged labels will receive an index when used as an operand by some instruction. Additionally, only the first byte of the range will receive a jump label.
+
+# Comment Section
+This section can be used to add comments to the disassembly. A comment section is started with the line `comments:`.
+
+Each line of a comment section has the following form:
+```
+<address-expression> "<comment>" <newline>
+```
+`<address-expression>` specifies the address at which the comment should appear in the disassembly. It must be a single address and can not be an address range. 
+
+Example:
+The following label file
+```
+comments:
+$007f    "Here is my comment"
+```
+results in the following listing:
+```
+...
+$007f    INR A    ;Here is my comment
+...
+```
