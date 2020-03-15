@@ -48,7 +48,7 @@ $0100($100)
 ```
 Address expressions can also contain identifiers which represent previously declared addresses. Identifiers are automatically created every time a label or segment is declared. For single labels the identifier evaluates to the address of that label. For ranged labels and segments, the identifier evaluates to the start of the range or segment.
 
-Identifiers are most usefull when doing arithmetic. Label files support the basic operators `+,-,*,/,%` as well as parentheses `()`. As an example, lets assume we have declared two labels `init` and `test` like this:
+Identifiers are most useful when doing arithmetic. Label files support the basic operators `+,-,*,/,%` as well as parentheses `()`. As an example, lets assume we have declared two labels `init` and `test` like this:
 
 ```
 labels:
@@ -66,7 +66,8 @@ init * 5    # evalues to $0500
 init .. test # address range from init to test
 ```
 ## Data Types
-Data types determine how the bytes of the input file are interpreted. A data type can be associated with segments or labels and affects the part of the input file 
+Data types determine how the bytes of the input file are interpreted. A data type can be associated with segments or labels and affects how the data at the address behind that segment or label is displayed in the disassembly.
+
 | Type | Description |
 |------|-------------|
 |`code`| Displays the segment as a list of assembly instructions |
@@ -84,11 +85,12 @@ Since label files are read once from top to bottom, the data type of any specifi
 
 ## Operator Precedence
 
-|Level |Operator | Name |
-|------|---------|------|
-|1     |*, /, %  |multiply, divide, modulo|
-|2     |+,-      |add, subtract|
-|3     |.., ()   |address range operators|
+|Priority|Operator | Name |
+|--------|---------|------|
+|1       |-        |unary minus|
+|2       |*, /, %  |multiply, divide, modulo|
+|3       |+,-      |add, subtract|
+|4       |.., ()   |address range operators|
 
 ## Identifiers 
 Identifiers are created by certain expressions in the label file. In particular, label and segment declarations each also create an identifier that represents the address of the label or the start of a range label or segment. The identifier always has the same name as the label or segment name.
@@ -209,4 +211,38 @@ results in the following listing:
 ...
 $007f    INR A    ;Here is my comment
 ...
+```
+
+# Examble label file
+Here is how one of your label files might look like:
+```
+include:
+"labels_graphics.txt"
+"labels_sound.txt"
+
+#------------------
+
+segments:
+$0000 .. $00ff	Init
+$0100 .. $07ff	dwords	Level_data
+$0800 .. $08ff	text	Text_data
+
+#Stored as 2bpp bitmaps
+$0900 .. $13ff	dwords	Graphics_data
+
+#------------------
+
+labels:
+$2124	move_character
+$255a	load_room
+
+$4010	player_hp
+player_hp + 2	player_x_coord
+player_hp + 4	player_y_coord
+
+#------------------
+
+comments:
+$255a	"Room index in register D"
+$257f	"Spawn player at loading zone"
 ```
