@@ -213,7 +213,7 @@ $007f    INR A    ;Here is my comment
 ...
 ```
 
-# Examble label file
+# Example label file
 Here is how one of your label files might look like:
 ```
 include:
