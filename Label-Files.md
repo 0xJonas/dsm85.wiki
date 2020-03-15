@@ -65,6 +65,23 @@ init * 5    # evalues to $0500
 
 init .. test # address range from init to test
 ```
+## Data Types
+Data types determine how the bytes of the input file are interpreted. A data type can be associated with segments or labels and affects the part of the input file 
+| Type | Description |
+|------|-------------|
+|`code`| Displays the segment as a list of assembly instructions |
+|`bytes`| Displays the segment as a sequence of individual bytes. Bytes are printed as a hexadecimal value |
+|`words`| Same as `bytes` |
+|`dwords_le`| Displays the segment as a sequence of 16-bit double words in little-endian order. Values are printed as hexadecimal values |
+|`dwords_be`| Same as `dwords_le`, but the double words have big-endian order |
+|`dwords`| Same as `dwords_le`|
+|`text`| Interprets the bytes to ASCII characters |
+|`ret`| Interprets the bytes as addresses to jump to (e.g. by pushing them onto the stack and calling RET). A label will be created for each 16-bit word with that type.|
+
+The data types `dwords_e`, `dwords_be`, `dwords` and `ret` can not be used with single-address labels, since they require a minimum of 2 bytes of data to form a meaningful value.
+
+Since label files are read once from top to bottom, the data type of any specific address will be the type that got assigned to it furthest down in the label file (by either a label or a segment). If an address never got a assigned a type, it will assume the default type `code`.
+
 ## Operator Precedence
 
 |Level |Operator | Name |
@@ -84,7 +101,7 @@ Identifiers are valid after the line they are declared on. That means that forwa
 
 ```
 labels:
-init+5   my_label    # wrong
+init+5   my_label    # error
 $0100    init
 ```
 
@@ -113,16 +130,7 @@ Each line of a segment section must have the following form:
 ```
 `<address-range>` specifies the range that this segment spans in the binary. It must be at least 2 bytes long.
 
-`data-type` is an optional specifier to change the data type of the segment. There are several different types to choose from:
-
-| Type | Description |
-|------|-------------|
-|`code`| Displays the segment as a list of assembly instructions |
-|`bytes`| Displays the segment as a sequence of individual bytes. Bytes are printed as a hexadecimal value |
-|`words`| Same as `bytes` |
-|`dwords_le`| Displays the segment as a sequence of 16-bit double words in little-endian order. Values are printed as hexadecimal values |
-|`dwords_be`| Same as `dwords_le`, but the double words have big-endian order |
-|`dwords`| Same as `dwords_le`|
+`data-type` is an optional specifier to change the data type of the segment.
 
 `<identifier>` specifies the name of the segment.
 
@@ -160,7 +168,7 @@ A label declaration has the following form:
 ```
 `<address-expression>` specifies the address that this label should represent. If this is a range, the label will be declared as a ranged label.
 
-`<data-type>` This works the same way as with segments. If this field is omitted, the data type of the enclosing segment will be used. If the address is not inside of a segment, the data type will be `code`
+`data-type` is an optional specifier to change the data type of the label.
 
 `<identifier>` specifies the name of the label.
 
